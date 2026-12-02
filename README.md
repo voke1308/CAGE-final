@@ -4,6 +4,12 @@ Kubernetes runtime security system that fuses eBPF telemetry, Kubernetes
 audit logs, and pod identity to detect multi-step lateral-movement attacks
 in real time — with a live SOC-style dashboard.
 
+In the recorded single-node evaluation, the fused telemetry run detected all
+five trials of the evaluated three-stage sequence. The 40 benign control
+trials included ten alerts on ordinary pod-to-pod traffic. Those network
+results predate the current rule change. See [Evaluation](#evaluation) for
+per-signal counts and experiment scope.
+
 ## What it does
 
 Most tools watch one signal (syscalls, or network, or API calls). CAGE
@@ -16,7 +22,7 @@ attack **chains**, not just isolated events.
 |---|---|---|---|
 | T1059 | Shell spawned inside a pod | MEDIUM | Tetragon eBPF |
 | T1021 | Remote exec (`kubectl exec`) | MEDIUM | K8s audit log |
-| T1610 | Pod-to-pod network lateral movement | MEDIUM | Tetragon kprobe |
+| T1610 (legacy project label) | Pod-to-pod network activity | MEDIUM | Tetragon kprobe |
 | T1552 | Secret access via K8s API | HIGH | K8s audit log |
 | T1611 | Container escape (dangerous capability / escape binary) | HIGH | Tetragon eBPF |
 | T1548 | Privilege escalation attempt inside a container | HIGH | Tetragon eBPF |
@@ -25,6 +31,11 @@ attack **chains**, not just isolated events.
 | T1496 | Cryptomining process signature | HIGH | Tetragon eBPF |
 | T1499 | Fork-bomb-like exec burst (resource DoS) | HIGH | Tetragon eBPF |
 | T1613 | RBAC / resource discovery burst | MEDIUM | K8s audit log |
+
+The implementation and historical results use `T1610` as a legacy label for
+the network signal. MITRE ATT&CK [T1610](https://attack.mitre.org/techniques/T1610/)
+identifies Deploy Container. Treat the project's network signal as a local
+heuristic and the table entries as project rule labels.
 
 **Correlated attack chains (CRITICAL):**
 - T1059 → T1552 (shell → secret access)
@@ -104,9 +115,10 @@ during a demo, see `DEMO_GUIDE.md`.
 
 ## Evaluation
 
-**Detection eval (5 trials, full chain T1021→T1059→T1552):** 100% detection
-rate, 0 false positives, ~7s average detection latency (cold start), ~4.7s
-steady state. Details in `DEMO_GUIDE.md`.
+**Detection evaluation (5 trials, T1021→T1059→T1552):** the full sequence
+generated alerts in 5 of 5 recorded trials. The demo guide reports roughly
+7 seconds of average cold-start detection latency and 4.7 seconds during
+steady state. The separate benign controls below measure false positives.
 
 **Ablation study** (`week4/results_ablation.csv`) — isolates which telemetry
 source each technique actually needs:
